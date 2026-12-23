@@ -1,0 +1,1803 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>السادات — منصة فيديو للجميع</title>
+  <meta name="description" content="نموذج أولي سينمائي لمنصة السادات لمشاركة ومشاهدة الفيديوهات وتحقيق الأرباح من المشاهدات." />
+    <meta name="theme-color" content="#d4a24c" />
+  <meta property="og:title" content="السادات — منصة فيديو للجميع" />
+  <meta property="og:description" content="شاهد وشارك فيديوهاتك على منصة السادات وحقّق أرباحاً من المشاهدات." />
+  <meta property="og:type" content="website" />
+  <link rel="manifest" href="manifest.json" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* Luxury Dark Cinematic Palette — Charcoal & Warm Gold */
+    :root {
+      --sadat-bg: #0c0c0e;
+      --sadat-surface: #121216;
+      --sadat-card: #17171d;
+      --sadat-card-hover: #1e1e26;
+      --sadat-border: #26262f;
+      --sadat-border-soft: #1f1f27;
+      --sadat-text: #f5f1e8;
+      --sadat-muted: #9e9788;
+      --sadat-dim: #736d61;
+      --sadat-gold: #d4a24c;
+      --sadat-gold-bright: #e6bc6b;
+      --sadat-gold-soft: rgba(212, 162, 76, 0.14);
+      --sadat-gold-ink: #141008;
+      --sadat-green: #34d399;
+      --sadat-danger: #f87171;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: "Segoe UI", Tahoma, "Noto Sans Arabic", Arial, sans-serif;
+      background-color: var(--sadat-bg);
+      color: var(--sadat-text);
+      overflow-x: hidden;
+      color-scheme: dark;
+    }
+
+    /* Subtle film-like radial ambiance at top (no clutter, no grid) */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(700px 320px at 85% -8%, rgba(212, 162, 76, 0.08), transparent 65%);
+      z-index: 0;
+    }
+
+    .app-shell {
+      position: relative;
+      z-index: 1;
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    .line-clamp-2 {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    /* Navigation items — crisp & minimal */
+    .nav-item {
+      position: relative;
+      color: var(--sadat-muted);
+      transition: background-color 160ms ease, color 160ms ease;
+    }
+    .nav-item:hover {
+      background-color: rgba(255, 255, 255, 0.045);
+      color: var(--sadat-text);
+    }
+    .nav-item.active {
+      background-color: var(--sadat-gold-soft);
+      color: var(--sadat-gold-bright);
+      font-weight: 700;
+    }
+    .nav-item.active::before {
+      content: "";
+      position: absolute;
+      right: 0;
+      top: 9px;
+      bottom: 9px;
+      width: 3px;
+      border-radius: 99px;
+      background-color: var(--sadat-gold);
+    }
+
+    /* Video Card interactions */
+    .video-card .thumb-media {
+      transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .video-card:hover .thumb-media {
+      transform: scale(1.045);
+    }
+    .video-card .thumb-frame {
+      border-color: var(--sadat-border);
+      transition: border-color 220ms ease, box-shadow 220ms ease;
+    }
+    .video-card:hover .thumb-frame {
+      border-color: rgba(212, 162, 76, 0.42);
+      box-shadow: 0 12px 28px -12px rgba(0, 0, 0, 0.8);
+    }
+    .video-card .play-overlay {
+      opacity: 0;
+      transform: scale(0.9);
+      transition: opacity 200ms ease, transform 200ms ease;
+    }
+    .video-card:hover .play-overlay {
+      opacity: 1;
+      transform: scale(1);
+    }
+    .video-card:hover .card-title {
+      color: var(--sadat-gold-bright);
+    }
+
+    .gold-btn {
+      background: linear-gradient(135deg, var(--sadat-gold-bright), var(--sadat-gold));
+      color: var(--sadat-gold-ink);
+      transition: filter 150ms ease, transform 150ms ease;
+    }
+    .gold-btn:hover {
+      filter: brightness(1.06);
+    }
+    .gold-btn:active {
+      transform: scale(0.98);
+    }
+
+    .surface-card {
+      background-color: var(--sadat-card);
+      border: 1px solid var(--sadat-border);
+    }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .view-enter {
+      animation: fadeSlide 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes eqBar {
+      0%, 100% { transform: scaleY(0.32); }
+      50% { transform: scaleY(1); }
+    }
+    .eq-bar {
+      transform-origin: bottom;
+      animation: eqBar 900ms ease-in-out infinite;
+    }
+    .eq-paused {
+      animation-play-state: paused;
+    }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translate(-50%, 14px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+    .toast-anim {
+      animation: toastIn 220ms ease-out;
+    }
+
+    input[type="range"] {
+      accent-color: var(--sadat-gold);
+    }
+    select option {
+      background-color: #17171d;
+      color: #f5f1e8;
+    }
+
+    /* Subtle custom scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #0c0c0e; }
+    ::-webkit-scrollbar-thumb { background: #2c2c36; border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3e3e4b; }
+  </style>
+</head>
+<body class="antialiased min-h-screen">
+  <div class="app-shell">
+
+    <!-- Clean Sticky Header -->
+    <header class="sticky top-0 z-40 backdrop-blur-md border-b" style="background: rgba(12, 12, 14, 0.88); border-color: var(--sadat-border);">
+      <div class="max-w-[1440px] mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-3">
+
+        <!-- Right: Menu + Brand -->
+        <div class="flex items-center gap-2.5 sm:gap-3 shrink-0">
+          <button id="menuToggleBtn" type="button" aria-label="القائمة"
+            class="lg:hidden p-2 rounded-xl text-[#f5f1e8] hover:bg-white/5 transition-colors">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <line x1="4" y1="6" x2="20" y2="6"></line>
+              <line x1="4" y1="12" x2="20" y2="12"></line>
+              <line x1="4" y1="18" x2="20" y2="18"></line>
+            </svg>
+          </button>
+
+          <button id="brandHomeBtn" type="button" class="flex items-center gap-2.5 text-right focus:outline-none group">
+            <span class="w-9 h-9 rounded-xl gold-btn flex items-center justify-center shadow-sm shrink-0">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M8 5.5v13l10.5-6.5L8 5.5z"></path>
+              </svg>
+            </span>
+            <span class="flex flex-col leading-none">
+              <span class="text-lg font-extrabold tracking-tight text-[#f5f1e8] group-hover:text-[#e6bc6b] transition-colors">السادات</span>
+              <span class="text-xs mt-1 hidden sm:block" style="color: var(--sadat-muted);">منصة الفيديو للجميع</span>
+            </span>
+          </button>
+        </div>
+
+        <!-- Center: Search -->
+        <form id="searchForm" class="hidden sm:flex items-center flex-1 max-w-lg mx-3">
+          <div class="relative flex items-center w-full">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+              class="absolute right-3.5 pointer-events-none" style="color: var(--sadat-muted);">
+              <circle cx="11" cy="11" r="7"></circle>
+              <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
+            </svg>
+            <input id="searchInput" type="search" placeholder="ابحث عن فيديو أو قناة أو موضوع..."
+              class="w-full h-10 pr-10 pl-16 rounded-full text-sm focus:outline-none transition-colors"
+              style="background-color: var(--sadat-card); border: 1px solid var(--sadat-border); color: var(--sadat-text);" />
+            <button type="submit" aria-label="بحث"
+              class="absolute left-1.5 h-7 px-3.5 rounded-full text-xs font-bold transition-colors hover:bg-white/10"
+              style="background-color: rgba(255,255,255,0.06); color: var(--sadat-text);">
+              بحث
+            </button>
+          </div>
+        </form>
+
+        <!-- Left: Actions -->
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="mobileSearchToggle" type="button" aria-label="بحث"
+            class="sm:hidden p-2 rounded-xl text-[#f5f1e8] hover:bg-white/5">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <circle cx="11" cy="11" r="7"></circle>
+              <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
+            </svg>
+          </button>
+
+          <button id="openUploadBtn" type="button"
+            class="h-9 px-3.5 sm:px-4 rounded-full gold-btn text-xs sm:text-sm font-extrabold flex items-center gap-1.5">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 16V4"></path>
+              <path d="m7 9 5-5 5 5"></path>
+              <path d="M4 20h16"></path>
+            </svg>
+            <span>رفع فيديو</span>
+          </button>
+
+          <button id="headerStudioBtn" type="button" title="استوديو الأرباح"
+            class="w-9 h-9 rounded-full text-xs font-extrabold flex items-center justify-center transition-colors hover:border-[#d4a24c]"
+            style="background-color: var(--sadat-card); border: 1px solid var(--sadat-border); color: var(--sadat-gold-bright);">
+            س
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile Expandable Search -->
+      <div id="mobileSearchBar" class="hidden sm:hidden px-3 pb-3 pt-2 border-t" style="border-color: var(--sadat-border-soft);">
+        <form id="mobileSearchForm" class="flex items-center gap-2">
+          <input id="mobileSearchInput" type="search" placeholder="ابحث في منصة السادات..."
+            class="flex-1 h-9 px-3.5 rounded-full text-sm focus:outline-none"
+            style="background-color: var(--sadat-card); border: 1px solid var(--sadat-border); color: var(--sadat-text);" />
+          <button type="submit" class="h-9 px-4 rounded-full gold-btn text-xs font-bold shrink-0">بحث</button>
+        </form>
+      </div>
+    </header>
+
+    <!-- Layout Shell -->
+    <div class="max-w-[1440px] mx-auto flex relative">
+
+      <!-- Mobile Drawer Backdrop -->
+      <div id="drawerOverlay" class="hidden fixed inset-0 z-30 bg-black/65 backdrop-blur-xs lg:hidden"></div>
+
+      <!-- Simplified, Clear Sidebar -->
+      <aside id="sidebar"
+        class="fixed lg:sticky top-16 right-0 z-30 h-[calc(100vh-4rem)] w-56 shrink-0 border-l px-3 py-4 flex flex-col justify-between overflow-y-auto transition-transform duration-200 translate-x-full lg:translate-x-0"
+        style="background-color: var(--sadat-surface); border-color: var(--sadat-border);">
+
+        <div class="space-y-6">
+          <!-- Primary nav -->
+          <nav class="space-y-1">
+            <button data-nav="home" class="nav-item active w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm text-right">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"></path><path d="M5 9.5V20h14V9.5"></path></svg>
+              <span>الرئيسية</span>
+            </button>
+            <button data-nav="trending" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm text-right">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2s4 3.5 4 8a5 5 0 0 1-10 0c0-1.5.5-3 1.5-4 0 2 1 3 2 3 0-3 1-5 2.5-7z"></path></svg>
+              <span>الأكثر مشاهدة</span>
+            </button>
+            <button data-nav="subscriptions" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm text-right">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"></rect><path d="M8 2h8"></path><polygon points="10.5 10 15 12.5 10.5 15 10.5 10" fill="currentColor"></polygon></svg>
+              <span>الاشتراكات</span>
+              <span id="subCountBadge" class="mr-auto text-xs font-mono tabular-nums px-1.5 py-0.5 rounded-md" style="background: rgba(255,255,255,0.06); color: var(--sadat-muted);">0</span>
+            </button>
+            <button data-nav="saved" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm text-right">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"></path></svg>
+              <span>المحفوظات</span>
+            </button>
+          </nav>
+
+          <div class="border-t" style="border-color: var(--sadat-border-soft);"></div>
+
+          <!-- Creator nav -->
+          <div class="space-y-1">
+            <p class="px-3.5 mb-2 text-xs font-semibold" style="color: var(--sadat-dim);">القناة والأرباح</p>
+            <button data-nav="studio" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm text-right">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="20" x2="6" y2="14"></line><line x1="12" y1="20" x2="12" y2="6"></line><line x1="18" y1="20" x2="18" y2="10"></line></svg>
+              <span>استوديو الأرباح</span>
+            </button>
+            <button data-nav="mobile" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm text-right">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"></rect><line x1="11" y1="18" x2="13" y2="18"></line></svg>
+              <span>تطبيق جوجل بلاي</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Calm bottom earnings pill -->
+        <button id="sidebarEarningsBtn" type="button"
+          class="mt-6 w-full p-3.5 rounded-2xl text-right transition-colors hover:border-[#d4a24c]/50"
+          style="background-color: var(--sadat-card); border: 1px solid var(--sadat-border);">
+          <div class="flex items-center justify-between text-xs mb-1">
+            <span style="color: var(--sadat-muted);">أرباح تقديرية</span>
+            <span class="w-2 h-2 rounded-full" style="background-color: var(--sadat-green);"></span>
+          </div>
+          <p id="sidebarEstRevenue" class="text-base font-extrabold font-mono tabular-nums" style="color: var(--sadat-gold-bright);">0.00 $</p>
+          <p class="text-xs mt-1" style="color: var(--sadat-dim);">افتح الحاسبة والتفاصيل</p>
+        </button>
+          <div class="flex items-center justify-center gap-3 text-xs pt-2" style="color: var(--sadat-dim);">
+            <a href="privacy.html" class="hover:text-[#e6bc6b] transition-colors">الخصوصية</a>
+            <span>•</span>
+            <a href="terms.html" class="hover:text-[#e6bc6b] transition-colors">الشروط</a>
+          </div>
+      </aside>
+
+      <!-- Main Workspace -->
+      <main class="flex-1 min-w-0 px-3 sm:px-6 lg:px-7 py-5 pb-20">
+
+        <!-- VIEW: FEED -->
+        <section id="viewFeed" class="view-enter space-y-5">
+          <div class="flex flex-col gap-3.5">
+            <div class="flex flex-wrap items-end justify-between gap-2">
+              <div>
+                <h1 id="feedTitle" class="text-xl sm:text-2xl font-extrabold tracking-tight text-[#f5f1e8]">استكشف الفيديوهات</h1>
+                <p id="feedSubtitle" class="text-xs sm:text-sm mt-1" style="color: var(--sadat-muted);">
+                  منصة السادات — شاهد وشارك محتواك وحقّق أرباحاً من المشاهدات.
+                </p>
+              </div>
+              <div class="flex items-center gap-2 text-xs">
+                <span id="videoCountLabel" class="px-3 py-1 rounded-full font-mono tabular-nums"
+                  style="background-color: var(--sadat-card); border: 1px solid var(--sadat-border); color: var(--sadat-muted);">0 فيديو</span>
+                <button id="clearFiltersBtn" type="button"
+                  class="hidden px-3 py-1 rounded-full font-bold transition-colors hover:bg-white/10"
+                  style="background-color: var(--sadat-gold-soft); color: var(--sadat-gold-bright);">
+                  مسح البحث
+                </button>
+              </div>
+            </div>
+
+            <!-- Horizontal Category Strip -->
+            <div id="categoryStrip" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+          </div>
+
+          <!-- Classic Video Grid -->
+          <div id="videoGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5"></div>
+
+          <!-- Empty State -->
+          <div id="feedEmpty" class="hidden py-16 px-4 text-center rounded-2xl surface-card">
+            <div class="w-12 h-12 mx-auto mb-3 rounded-full flex items-center justify-center" style="background: rgba(255,255,255,0.05); color: var(--sadat-muted);">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><line x1="20" y1="20" x2="16.2" y2="16.2"></line></svg>
+            </div>
+            <p class="text-sm font-bold text-[#f5f1e8]">مفيش فيديوهات هنا حالياً</p>
+            <p class="text-xs mt-1" style="color: var(--sadat-muted);">جرّب تصنيف تاني أو ارفع فيديو جديد من فوق.</p>
+            <button id="emptyActionBtn" type="button" class="mt-4 h-9 px-5 rounded-full gold-btn text-xs font-extrabold">
+              العودة للرئيسية
+            </button>
+          </div>
+        </section>
+
+        <!-- VIEW: WATCH -->
+        <section id="viewWatch" class="hidden view-enter">
+          <div class="mb-4 flex items-center justify-between gap-2">
+            <button id="backToFeedBtn" type="button"
+              class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold transition-colors hover:text-[#e6bc6b]"
+              style="color: var(--sadat-muted);">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg>
+              الرجوع للفيديوهات
+            </button>
+            <span class="text-xs px-3 py-1 rounded-full" style="background: var(--sadat-card); border: 1px solid var(--sadat-border); color: var(--sadat-muted);">
+              مشغل فيديو سينمائي + إعلان تمهيدي
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <!-- Player & Details -->
+            <div class="lg:col-span-8 min-w-0 space-y-4">
+              <div class="relative w-full aspect-video rounded-2xl overflow-hidden bg-black select-none shadow-2xl" style="border: 1px solid var(--sadat-border);">
+                <video id="realVideoEl" class="hidden w-full h-full object-contain bg-black" controls playsinline></video>
+
+                <!-- Simulated Player Stage -->
+                <div id="simPlayerStage" class="w-full h-full relative">
+                  <div id="simPlayerThumb" class="w-full h-full"></div>
+                  <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-black/35 pointer-events-none"></div>
+
+                  <div class="absolute top-3 right-3 left-3 flex items-center justify-between text-xs text-white">
+                    <div class="flex items-center gap-2 bg-black/55 backdrop-blur-sm px-2.5 py-1 rounded-full">
+                      <span class="w-2 h-2 rounded-full" style="background: var(--sadat-gold-bright);"></span>
+                      <span id="playerStatusText">جاهز للتشغيل</span>
+                    </div>
+                    <button id="qualityBtn" type="button" class="bg-black/55 hover:bg-black/75 px-2.5 py-1 rounded-full font-mono text-xs transition-colors">
+                      1080p HD
+                    </button>
+                  </div>
+
+                  <div class="absolute inset-0 flex items-center justify-center">
+                    <button id="bigPlayBtn" type="button" aria-label="تشغيل أو إيقاف"
+                      class="w-16 h-16 rounded-full gold-btn flex items-center justify-center shadow-2xl hover:scale-105 transition-transform">
+                      <svg id="bigPlayIcon" width="26" height="26" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M8 5v14l11-7z"></path>
+                      </svg>
+                    </button>
+                    <div id="audioEq" class="hidden absolute bottom-20 flex items-end gap-1 h-8 pointer-events-none">
+                      <span class="eq-bar w-1.5 h-full rounded-full" style="background: var(--sadat-gold-bright); animation-delay:0ms"></span>
+                      <span class="eq-bar w-1.5 h-full rounded-full" style="background: var(--sadat-gold-bright); animation-delay:140ms"></span>
+                      <span class="eq-bar w-1.5 h-full rounded-full" style="background: var(--sadat-gold-bright); animation-delay:280ms"></span>
+                      <span class="eq-bar w-1.5 h-full rounded-full" style="background: var(--sadat-gold-bright); animation-delay:90ms"></span>
+                      <span class="eq-bar w-1.5 h-full rounded-full" style="background: var(--sadat-gold-bright); animation-delay:210ms"></span>
+                    </div>
+                  </div>
+
+                  <div class="absolute bottom-0 right-0 left-0 px-4 pb-3.5 pt-6 text-white space-y-2">
+                    <input id="playerSeek" type="range" min="0" max="100" value="0" aria-label="شريط التقدم" class="w-full h-1.5 cursor-pointer" />
+                    <div class="flex items-center justify-between text-xs font-mono tabular-nums">
+                      <div class="flex items-center gap-3.5">
+                        <button id="smallPlayBtn" type="button" class="hover:text-[#e6bc6b] font-bold font-sans">تشغيل</button>
+                        <button id="muteBtn" type="button" class="hover:text-[#e6bc6b] font-sans">الصوت</button>
+                        <span id="playerTimeLabel">00:00 / 00:00</span>
+                      </div>
+                      <button id="replayAdBtn" type="button"
+                        class="px-2.5 py-1 rounded-full font-sans text-xs font-bold transition-colors hover:bg-[#d4a24c]/30"
+                        style="background: rgba(212,162,76,0.18); border: 1px solid rgba(212,162,76,0.45); color: var(--sadat-gold-bright);">
+                        معاينة الإعلان
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Pre-roll Ad Simulation Overlay -->
+                <div id="adOverlay" class="hidden absolute inset-0 z-20 flex flex-col justify-between p-5 sm:p-7"
+                  style="background: linear-gradient(145deg, #14120d, #0d0d11);">
+                  <div class="flex items-center justify-between gap-2 text-xs">
+                    <span class="px-3 py-1 rounded-full gold-btn font-extrabold">إعلان تجريبي • AdMob / IMA</span>
+                    <span style="color: var(--sadat-muted);">مصدر الربح من المشاهدة</span>
+                  </div>
+                  <div class="text-center space-y-2.5 max-w-md mx-auto">
+                    <div class="w-12 h-12 mx-auto rounded-2xl flex items-center justify-center"
+                      style="background: var(--sadat-gold-soft); border: 1px solid rgba(212,162,76,0.35); color: var(--sadat-gold-bright);">
+                      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v10"></path><path d="M15 9.5c0-1.1-1.3-2-3-2s-3 .9-3 2 1.3 2 3 2 3 .9 3 2-1.3 2-3 2-3-.9-3-2"></path></svg>
+                    </div>
+                    <h3 class="text-base sm:text-lg font-extrabold text-[#f5f1e8]">إعلان قبل تشغيل الفيديو</h3>
+                    <p class="text-xs sm:text-sm leading-relaxed" style="color: var(--sadat-muted);">
+                      بعد ربط المنصة بحساب Google AdMob أو Ad Manager، الإعلان ده بيظهر للمشاهد ومنه بتتحسب أرباحك لكل ألف مشاهدة.
+                    </p>
+                  </div>
+                  <div class="flex items-center justify-between gap-3">
+                    <div class="flex-1 h-1.5 rounded-full overflow-hidden" style="background: rgba(255,255,255,0.12);">
+                      <div id="adProgressBar" class="h-full transition-all duration-300" style="width: 0%; background: var(--sadat-gold-bright);"></div>
+                    </div>
+                    <button id="skipAdBtn" type="button" disabled
+                      class="px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap cursor-not-allowed"
+                      style="background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.7);">
+                      تخطي بعد 4 ث
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Title + Meta + Actions -->
+              <div class="space-y-3.5">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span id="watchCategoryBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full"
+                    style="background: var(--sadat-gold-soft); color: var(--sadat-gold-bright);"></span>
+                  <span id="watchMonetizedBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full"
+                    style="background: rgba(52,211,153,0.12); color: var(--sadat-green);">الربح مفعّل</span>
+                </div>
+
+                <h1 id="watchTitle" class="text-lg sm:text-xl font-extrabold leading-snug text-[#f5f1e8]"></h1>
+
+                <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b" style="border-color: var(--sadat-border);">
+                  <div class="flex items-center gap-3">
+                    <div id="watchAvatar" class="w-10 h-10 rounded-full flex items-center justify-center font-extrabold text-sm text-[#141008] shrink-0"></div>
+                    <div>
+                      <div class="flex items-center gap-1.5">
+                        <span id="watchChannel" class="text-sm font-bold text-[#f5f1e8]"></span>
+                        <svg width="14" height="14" viewBox="0 0 24 24" style="color: var(--sadat-gold);" fill="currentColor"><path d="M12 2 9.2 4.1 5.7 4 4.7 7.3 2 9.6l1.3 3.3L2 16.2l2.7 2.3 1 3.3 3.5-.1L12 23.8l2.8-2.1 3.5.1 1-3.3 2.7-2.3-1.3-3.3L22 9.6l-2.7-2.3-1-3.3-3.5.1L12 2zm-1.1 14.3-3.4-3.4 1.4-1.4 2 2 4.8-4.8 1.4 1.4-6.2 6.2z"></path></svg>
+                      </div>
+                      <p id="watchChannelSubs" class="text-xs" style="color: var(--sadat-muted);"></p>
+                    </div>
+                    <button id="subscribeBtn" type="button" class="mr-2 h-9 px-4 rounded-full text-xs font-extrabold transition-colors"></button>
+                  </div>
+
+                  <div class="flex flex-wrap items-center gap-2">
+                    <button id="likeBtn" type="button" class="h-9 px-3.5 rounded-full text-xs font-bold flex items-center gap-1.5 transition-colors"></button>
+                    <button id="saveBtn" type="button" class="h-9 px-3.5 rounded-full text-xs font-bold flex items-center gap-1.5 transition-colors"></button>
+                    <button id="shareBtn" type="button" class="h-9 px-3.5 rounded-full text-xs font-bold flex items-center gap-1.5 surface-card hover:bg-white/5 text-[#f5f1e8]">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.6" y1="13.5" x2="15.4" y2="17.5"></line><line x1="15.4" y1="6.5" x2="8.6" y2="10.5"></line></svg>
+                      <span>مشاركة</span>
+                    </button>
+                    <button id="reportBtn" type="button" class="h-9 px-3 rounded-full text-xs font-semibold surface-card hover:bg-white/5" style="color: var(--sadat-muted);">
+                      إبلاغ
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Description -->
+                <div class="p-4 rounded-2xl surface-card space-y-1.5">
+                  <div class="flex flex-wrap items-center gap-3 text-xs font-bold">
+                    <span id="watchViews" class="font-mono tabular-nums text-[#f5f1e8]"></span>
+                    <span style="color: var(--sadat-dim);">•</span>
+                    <span id="watchDate" style="color: var(--sadat-muted);"></span>
+                    <span style="color: var(--sadat-dim);">•</span>
+                    <span id="watchEstEarnings" class="font-mono tabular-nums" style="color: var(--sadat-gold-bright);"></span>
+                  </div>
+                  <p id="watchDesc" class="text-sm leading-relaxed" style="color: var(--sadat-muted);"></p>
+                </div>
+              </div>
+
+              <!-- Comments -->
+              <div class="p-4 sm:p-5 rounded-2xl surface-card space-y-4">
+                <div class="flex items-center justify-between">
+                  <h2 class="text-base font-extrabold text-[#f5f1e8]">التعليقات</h2>
+                  <span id="commentsCount" class="text-xs font-mono tabular-nums" style="color: var(--sadat-muted);">0 تعليق</span>
+                </div>
+                <form id="commentForm" class="flex items-start gap-2.5">
+                  <div class="w-9 h-9 rounded-full flex items-center justify-center text-xs font-extrabold shrink-0"
+                    style="background: var(--sadat-gold-soft); color: var(--sadat-gold-bright);">س</div>
+                  <div class="flex-1 flex flex-col sm:flex-row gap-2">
+                    <input id="commentInput" type="text" placeholder="أضف تعليقك..."
+                      class="flex-1 h-9 px-4 rounded-full text-sm focus:outline-none"
+                      style="background: var(--sadat-bg); border: 1px solid var(--sadat-border); color: var(--sadat-text);" />
+                    <button type="submit" class="h-9 px-5 rounded-full gold-btn text-xs font-extrabold shrink-0">إرسال</button>
+                  </div>
+                </form>
+                <div id="commentsList" class="space-y-3"></div>
+              </div>
+            </div>
+
+            <!-- Side column -->
+            <div class="lg:col-span-4 min-w-0 space-y-4">
+              <div class="p-4 rounded-2xl surface-card border-dashed space-y-2.5" style="border-style: dashed; border-color: rgba(212,162,76,0.35);">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-bold" style="color: var(--sadat-gold-bright);">مساحة إعلان • AdSense</span>
+                  <span class="font-mono" style="color: var(--sadat-dim);">300×250</span>
+                </div>
+                <p class="text-xs leading-relaxed" style="color: var(--sadat-muted);">
+                  إعلان جانبي نظيف يظهر بجانب الفيديوهات المقترحة لزيادة دخل المنصة دون إزعاج المشاهد.
+                </p>
+                <button id="adPreviewInfoBtn" type="button" class="text-xs font-bold hover:underline" style="color: var(--sadat-gold-bright);">
+                  احسب أرباحك التقديرية ←
+                </button>
+              </div>
+
+              <h3 class="text-sm font-extrabold text-[#f5f1e8]">مقترح لك</h3>
+              <div id="recommendedList" class="space-y-3"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW: CREATOR STUDIO -->
+        <section id="viewStudio" class="hidden view-enter space-y-5">
+          <div class="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h1 class="text-xl sm:text-2xl font-extrabold text-[#f5f1e8]">استوديو السادات والأرباح</h1>
+              <p class="text-xs sm:text-sm mt-1" style="color: var(--sadat-muted);">
+                تابع الأداء والمشاهدات واحسب دخلك الشهري التقديري من الإعلانات.
+              </p>
+            </div>
+            <button id="studioUploadBtn" type="button" class="h-9 px-4 rounded-full gold-btn text-xs font-extrabold">
+              + نشر فيديو جديد
+            </button>
+          </div>
+
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <div class="p-4 rounded-2xl surface-card">
+              <p class="text-xs" style="color: var(--sadat-muted);">إجمالي المشاهدات</p>
+              <p id="kpiViews" class="text-xl sm:text-2xl font-extrabold font-mono tabular-nums mt-1.5 text-[#f5f1e8]">0</p>
+            </div>
+            <div class="p-4 rounded-2xl surface-card">
+              <p class="text-xs" style="color: var(--sadat-muted);">الأرباح التقديرية</p>
+              <p id="kpiRevenue" class="text-xl sm:text-2xl font-extrabold font-mono tabular-nums mt-1.5" style="color: var(--sadat-gold-bright);">0 $</p>
+            </div>
+            <div class="p-4 rounded-2xl surface-card">
+              <p class="text-xs" style="color: var(--sadat-muted);">الفيديوهات المنشورة</p>
+              <p id="kpiVideos" class="text-xl sm:text-2xl font-extrabold font-mono tabular-nums mt-1.5 text-[#f5f1e8]">0</p>
+            </div>
+            <div class="p-4 rounded-2xl surface-card">
+              <p class="text-xs" style="color: var(--sadat-muted);">الاشتراكات النشطة</p>
+              <p id="kpiSubs" class="text-xl sm:text-2xl font-extrabold font-mono tabular-nums mt-1.5 text-[#f5f1e8]">0</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <!-- Calculator -->
+            <div class="lg:col-span-5 p-5 rounded-2xl surface-card space-y-4">
+              <div>
+                <h2 class="text-base font-extrabold text-[#f5f1e8]">حاسبة الأرباح التقديرية</h2>
+                <p class="text-xs mt-0.5" style="color: var(--sadat-muted);">حرّك المؤشر وشوف العائد التقريبي حسب بلد الجمهور.</p>
+              </div>
+              <div class="space-y-2">
+                <div class="flex items-center justify-between text-xs">
+                  <label for="calcViews" class="font-bold text-[#f5f1e8]">المشاهدات الشهرية</label>
+                  <span id="calcViewsReadout" class="font-mono tabular-nums font-bold" style="color: var(--sadat-gold-bright);">100,000</span>
+                </div>
+                <input id="calcViews" type="range" min="10000" max="2000000" step="10000" value="100000" class="w-full" />
+              </div>
+              <div class="space-y-2">
+                <label for="calcRegion" class="block text-xs font-bold text-[#f5f1e8]">متوسط سعر 1000 مشاهدة (RPM)</label>
+                <select id="calcRegion" class="w-full h-10 px-3 rounded-xl text-sm focus:outline-none"
+                  style="background: var(--sadat-bg); border: 1px solid var(--sadat-border); color: var(--sadat-text);">
+                  <option value="0.8">مصر وشمال أفريقيا (~0.80 $ / ألف)</option>
+                  <option value="1.5" selected>جمهور عربي مختلط (~1.50 $ / ألف)</option>
+                  <option value="2.8">جمهور الخليج (~2.80 $ / ألف)</option>
+                  <option value="4.5">أوروبا وأمريكا (~4.50 $ / ألف)</option>
+                </select>
+              </div>
+              <div class="p-4 rounded-xl flex items-center justify-between" style="background: var(--sadat-bg); border: 1px solid var(--sadat-border);">
+                <div>
+                  <p class="text-xs" style="color: var(--sadat-muted);">العائد الشهري المتوقع</p>
+                  <p class="text-xs mt-0.5" style="color: var(--sadat-dim);">قبل خصم نسبة استضافة الفيديو</p>
+                </div>
+                <div class="text-left">
+                  <p id="calcResultUsd" class="text-2xl font-extrabold font-mono tabular-nums" style="color: var(--sadat-gold-bright);">150 $</p>
+                  <p id="calcResultEgp" class="text-xs font-mono tabular-nums" style="color: var(--sadat-muted);">≈ 7,500 ج.م</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Weekly Chart -->
+            <div class="lg:col-span-7 p-5 rounded-2xl surface-card space-y-3">
+              <div class="flex items-center justify-between">
+                <h2 class="text-base font-extrabold text-[#f5f1e8]">مشاهدات آخر 7 أيام</h2>
+                <span class="text-xs" style="color: var(--sadat-dim);">بيانات تجريبية</span>
+              </div>
+              <div id="viewsChart" class="w-full overflow-x-auto"></div>
+            </div>
+          </div>
+
+          <!-- Revenue Table -->
+          <div class="p-5 rounded-2xl surface-card space-y-3">
+            <h2 class="text-base font-extrabold text-[#f5f1e8]">أداء الفيديوهات وحالة الإعلانات</h2>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm text-right border-collapse min-w-[540px]">
+                <thead>
+                  <tr class="border-b text-xs" style="border-color: var(--sadat-border); color: var(--sadat-muted);">
+                    <th class="py-2.5 px-2 font-bold">الفيديو</th>
+                    <th class="py-2.5 px-2 font-bold">القناة</th>
+                    <th class="py-2.5 px-2 font-bold">المشاهدات</th>
+                    <th class="py-2.5 px-2 font-bold">الحالة</th>
+                    <th class="py-2.5 px-2 font-bold">الربح التقديري</th>
+                  </tr>
+                </thead>
+                <tbody id="studioTableBody" class="divide-y" style="border-color: var(--sadat-border-soft);"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW: GOOGLE PLAY PREVIEW -->
+        <section id="viewMobile" class="hidden view-enter space-y-5">
+          <div>
+            <h1 class="text-xl sm:text-2xl font-extrabold text-[#f5f1e8]">نسخة تطبيق جوجل بلاي</h1>
+            <p class="text-xs sm:text-sm mt-1" style="color: var(--sadat-muted);">
+              شكل تطبيق «السادات» على أندرويد بالهوية الداكنة الذهبية مع مساحة إعلانات AdMob.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div class="lg:col-span-5 flex justify-center">
+              <div class="w-[300px] rounded-[2.2rem] p-3.5 shadow-2xl space-y-3"
+                style="background: var(--sadat-surface); border: 4px solid #2b2b34;">
+                <div class="w-16 h-1.5 rounded-full mx-auto" style="background: #2f2f3a;"></div>
+                <div class="flex items-center justify-between px-1">
+                  <div class="flex items-center gap-2">
+                    <span class="w-6 h-6 rounded-lg gold-btn flex items-center justify-center">
+                      <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l10.5-6.5L8 5.5z"></path></svg>
+                    </span>
+                    <span class="text-sm font-extrabold text-[#f5f1e8]">السادات</span>
+                  </div>
+                  <span class="text-xs" style="color: var(--sadat-dim);">Google Play</span>
+                </div>
+
+                <div id="mobileMockCards" class="space-y-2.5"></div>
+
+                <div class="p-2 rounded-xl text-center" style="background: var(--sadat-bg); border: 1px dashed rgba(212,162,76,0.4);">
+                  <span class="text-xs font-bold" style="color: var(--sadat-gold-bright);">بانر AdMob السفلي (320×50)</span>
+                </div>
+
+                <div class="pt-2 border-t flex items-center justify-around text-xs" style="border-color: var(--sadat-border); color: var(--sadat-muted);">
+                  <span class="font-bold" style="color: var(--sadat-gold-bright);">الرئيسية</span>
+                  <span>رائج</span>
+                  <span class="w-7 h-7 rounded-full gold-btn flex items-center justify-center font-extrabold text-sm">+</span>
+                  <span>الأرباح</span>
+                  <span>حسابي</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="lg:col-span-7 p-5 rounded-2xl surface-card space-y-4">
+              <h2 class="text-base font-extrabold text-[#f5f1e8]">خطوات الإطلاق الفعلي على جوجل بلاي</h2>
+              <div class="space-y-3 text-sm">
+                <div class="flex gap-3 p-3.5 rounded-xl" style="background: var(--sadat-bg); border: 1px solid var(--sadat-border-soft);">
+                  <span class="w-6 h-6 rounded-full gold-btn text-xs font-extrabold flex items-center justify-center shrink-0">1</span>
+                  <div>
+                    <p class="font-bold text-[#f5f1e8]">ربط قاعدة البيانات وتخزين الفيديو</p>
+                    <p class="text-xs mt-0.5 leading-relaxed" style="color: var(--sadat-muted);">استخدام Supabase أو Firebase للمستخدمين والتعليقات، وBunny Stream أو Cloudflare Stream لبث الفيديوهات بسرعة وتكلفة مناسبة.</p>
+                  </div>
+                </div>
+                <div class="flex gap-3 p-3.5 rounded-xl" style="background: var(--sadat-bg); border: 1px solid var(--sadat-border-soft);">
+                  <span class="w-6 h-6 rounded-full gold-btn text-xs font-extrabold flex items-center justify-center shrink-0">2</span>
+                  <div>
+                    <p class="font-bold text-[#f5f1e8]">بناء تطبيق أندرويد جاهز (.aab)</p>
+                    <p class="text-xs mt-0.5 leading-relaxed" style="color: var(--sadat-muted);">تحويل المنصة لتطبيق أصلي عبر Flutter أو React Native أو Capacitor بنفس التصميم الفاخر.</p>
+                  </div>
+                </div>
+                <div class="flex gap-3 p-3.5 rounded-xl" style="background: var(--sadat-bg); border: 1px solid var(--sadat-border-soft);">
+                  <span class="w-6 h-6 rounded-full gold-btn text-xs font-extrabold flex items-center justify-center shrink-0">3</span>
+                  <div>
+                    <p class="font-bold text-[#f5f1e8]">المراجعة والحماية (شرط جوجل للمنصات المفتوحة)</p>
+                    <p class="text-xs mt-0.5 leading-relaxed" style="color: var(--sadat-muted);">إضافة زر إبلاغ وحظر وسياسة خصوصية وشروط استخدام واضحة لحماية حقوق النشر والموافقة على النشر.</p>
+                  </div>
+                </div>
+                <div class="flex gap-3 p-3.5 rounded-xl" style="background: var(--sadat-bg); border: 1px solid var(--sadat-border-soft);">
+                  <span class="w-6 h-6 rounded-full gold-btn text-xs font-extrabold flex items-center justify-center shrink-0">4</span>
+                  <div>
+                    <p class="font-bold text-[#f5f1e8]">النشر وتفعيل AdMob</p>
+                    <p class="text-xs mt-0.5 leading-relaxed" style="color: var(--sadat-muted);">حساب مطور جوجل بلاي (25 دولار مرة واحدة)، اختبار مغلق للحسابات الشخصية الجديدة، ثم تفعيل الإعلانات لبدء الربح.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- Upload Modal -->
+  <div id="uploadModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/70 backdrop-blur-xs">
+    <div class="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl surface-card shadow-2xl p-5 space-y-4">
+      <div class="flex items-center justify-between border-b pb-3" style="border-color: var(--sadat-border);">
+        <div>
+          <h2 class="text-base sm:text-lg font-extrabold text-[#f5f1e8]">رفع فيديو جديد إلى السادات</h2>
+          <p class="text-xs" style="color: var(--sadat-muted);">سيظهر فوراً في الصفحة الرئيسية</p>
+        </div>
+        <button id="closeUploadBtn" type="button" aria-label="إغلاق" class="p-1.5 rounded-lg hover:bg-white/5 text-[#f5f1e8]">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+
+      <form id="uploadForm" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-bold text-[#f5f1e8] mb-1">اختر ملف فيديو من جهازك (اختياري)</label>
+          <input id="uploadFileInput" type="file" accept="video/*"
+            class="w-full text-xs file:ml-3 file:py-2 file:px-4 file:rounded-full file:border-0 file:font-bold file:cursor-pointer"
+            style="color: var(--sadat-muted);" />
+          <p class="text-xs mt-1" style="color: var(--sadat-dim);">لو لم تختر ملفاً، ستُعرض معاينة تجريبية تلقائياً.</p>
+        </div>
+
+        <div>
+          <label for="uploadTitle" class="block text-xs font-bold text-[#f5f1e8] mb-1">عنوان الفيديو *</label>
+          <input id="uploadTitle" type="text" required placeholder="مثال: جولة ليلية على كورنيش النيل"
+            class="w-full h-10 px-3.5 rounded-xl text-sm focus:outline-none"
+            style="background: var(--sadat-bg); border: 1px solid var(--sadat-border); color: var(--sadat-text);" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="uploadChannel" class="block text-xs font-bold text-[#f5f1e8] mb-1">اسم القناة *</label>
+            <input id="uploadChannel" type="text" required value="قناتي على السادات"
+              class="w-full h-10 px-3.5 rounded-xl text-sm focus:outline-none"
+              style="background: var(--sadat-bg); border: 1px solid var(--sadat-border); color: var(--sadat-text);" />
+          </div>
+          <div>
+            <label for="uploadCategory" class="block text-xs font-bold text-[#f5f1e8] mb-1">التصنيف</label>
+            <select id="uploadCategory" class="w-full h-10 px-3 rounded-xl text-sm focus:outline-none"
+              style="background: var(--sadat-bg); border: 1px solid var(--sadat-border); color: var(--sadat-text);">
+              <option>تعليم وتطوير</option>
+              <option>تقنية</option>
+              <option>سفر وطبيعة</option>
+              <option>رياضة</option>
+              <option>طبخ</option>
+              <option>بودكاست</option>
+              <option>ألعاب</option>
+              <option>كوميديا</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="uploadDesc" class="block text-xs font-bold text-[#f5f1e8] mb-1">وصف الفيديو</label>
+          <textarea id="uploadDesc" rows="2" placeholder="اكتب وصفاً مختصراً للفيديو..."
+            class="w-full p-3 rounded-xl text-sm focus:outline-none resize-none"
+            style="background: var(--sadat-bg); border: 1px solid var(--sadat-border); color: var(--sadat-text);"></textarea>
+        </div>
+
+        <label class="flex items-center gap-2.5 p-3 rounded-xl cursor-pointer"
+          style="background: var(--sadat-bg); border: 1px solid var(--sadat-border);">
+          <input id="uploadMonetize" type="checkbox" checked class="w-4 h-4 accent-[#d4a24c]" />
+          <span class="text-xs">
+            <strong class="block text-[#f5f1e8]">تفعيل الإعلانات لتحقيق الربح من المشاهدات</strong>
+            <span style="color: var(--sadat-muted);">يضيف إعلاناً تمهيدياً ويحسب الأرباح في الاستوديو.</span>
+          </span>
+        </label>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button id="cancelUploadBtn" type="button" class="h-10 px-4 rounded-full text-xs font-bold hover:bg-white/10"
+            style="background: rgba(255,255,255,0.06); color: var(--sadat-text);">إلغاء</button>
+          <button type="submit" class="h-10 px-5 rounded-full gold-btn text-xs font-extrabold">نشر الفيديو الآن</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Report Modal -->
+  <div id="reportModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70">
+    <div class="w-full max-w-sm rounded-2xl surface-card p-5 space-y-3 shadow-2xl">
+      <h3 class="text-base font-extrabold text-[#f5f1e8]">الإبلاغ عن محتوى مخالف</h3>
+      <p class="text-xs leading-relaxed" style="color: var(--sadat-muted);">
+        نظام البلاغات مطلوب لقبول تطبيقات الفيديو المفتوحة في متجر جوجل بلاي.
+      </p>
+      <div class="space-y-2 text-xs text-[#f5f1e8]">
+        <label class="flex items-center gap-2"><input type="radio" name="reportReason" checked class="accent-[#d4a24c]" /> انتهاك حقوق الملكية</label>
+        <label class="flex items-center gap-2"><input type="radio" name="reportReason" class="accent-[#d4a24c]" /> محتوى مضلل أو سبام</label>
+        <label class="flex items-center gap-2"><input type="radio" name="reportReason" class="accent-[#d4a24c]" /> محتوى غير لائق</label>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="cancelReportBtn" type="button" class="h-9 px-4 rounded-full text-xs font-bold" style="background: rgba(255,255,255,0.07); color: var(--sadat-text);">إلغاء</button>
+        <button id="submitReportBtn" type="button" class="h-9 px-4 rounded-full text-xs font-bold bg-[#dc2626] text-white">إرسال البلاغ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-full text-xs font-extrabold shadow-xl toast-anim whitespace-nowrap gold-btn"></div>
+
+  <script>
+    (function () {
+      const CATEGORIES = [
+        "الكل", "تعليم وتطوير", "تقنية", "سفر وطبيعة", "رياضة", "طبخ", "بودكاست", "ألعاب", "كوميديا"
+      ];
+
+      /* Cohesive luxury cinematic thumbnail palettes anchored in charcoal + warm gold */
+      const THUMB_THEMES = {
+        edu:   { bg1: "#12100b", bg2: "#241d11", bg3: "#4d3816", accent: "#e6bc6b", motif: "books" },
+        nile:  { bg1: "#0f141c", bg2: "#1c2530", bg3: "#5c3b14", accent: "#f0c36d", motif: "sunset" },
+        code:  { bg1: "#0c1114", bg2: "#142024", bg3: "#2c3322", accent: "#d4a24c", motif: "bars" },
+        food:  { bg1: "#1b1109", bg2: "#3b2010", bg3: "#6b3812", accent: "#f6c96e", motif: "rings" },
+        sport: { bg1: "#0d1612", bg2: "#172a20", bg3: "#3a361a", accent: "#e2be68", motif: "pitch" },
+        pod:   { bg1: "#131114", bg2: "#231e24", bg3: "#4a3318", accent: "#eab967", motif: "waves" },
+        tech:  { bg1: "#0c1016", bg2: "#1a222d", bg3: "#3d2f18", accent: "#d9ac56", motif: "circuit" },
+        game:  { bg1: "#101014", bg2: "#1f1c20", bg3: "#473517", accent: "#f2c872", motif: "grid" }
+      };
+
+      const DEFAULT_VIDEOS = [
+        {
+          id: "v1",
+          title: "إزاي تبدأ قناتك وتحقق أول 1000 دولار من مشاهدات الفيديو خطوة بخطوة",
+          channel: "أكاديمية السادات",
+          channelColor: "#d4a24c",
+          subscribers: 48200,
+          category: "تعليم وتطوير",
+          views: 128450,
+          likes: 6420,
+          duration: "12:45",
+          seconds: 765,
+          date: "منذ يومين",
+          monetized: true,
+          rpm: 1.4,
+          theme: "edu",
+          description: "شرح عملي ومبسط لبناء جمهور حقيقي على منصات الفيديو، اختيار التصنيف المربح، وفهم نظام الإعلانات ورفع معدل المشاهدة.",
+          comments: [
+            { author: "أحمد محمود", time: "منذ 3 ساعات", text: "شرح ممتاز وبسيط جداً، أول مرة أفهم موضوع RPM ده بوضوح!" },
+            { author: "سارة علي", time: "منذ يوم", text: "مستنيين حلقة تظبيط الصوت والمونتاج بالموبايل." }
+          ]
+        },
+        {
+          id: "v2",
+          title: "جولة سينمائية على كورنيش النيل وأجمل أماكن القاهرة وقت الغروب",
+          channel: "رحالة مصر",
+          channelColor: "#c9973e",
+          subscribers: 92400,
+          category: "سفر وطبيعة",
+          views: 214300,
+          likes: 11850,
+          duration: "09:18",
+          seconds: 558,
+          date: "منذ 4 أيام",
+          monetized: true,
+          rpm: 1.2,
+          theme: "nile",
+          description: "تجربة هادية وسط أجواء القاهرة الساحرة، أفضل وقت للتصوير، وترشيحات أماكن تطل مباشرة على النيل.",
+          comments: [
+            { author: "كريم حسن", time: "منذ 6 ساعات", text: "الألوان والتصوير تحفة، تحس إنه فيلم سينمائي فعلاً." }
+          ]
+        },
+        {
+          id: "v3",
+          title: "برمجة تطبيق أندرويد من الصفر ونشره على متجر جوجل بلاي في 2026",
+          channel: "كود بالعربي",
+          channelColor: "#b88a3c",
+          subscribers: 61500,
+          category: "تقنية",
+          views: 84200,
+          likes: 4930,
+          duration: "24:10",
+          seconds: 1450,
+          date: "منذ أسبوع",
+          monetized: true,
+          rpm: 2.1,
+          theme: "code",
+          description: "كل ما تحتاجه لتجهيز ملف AAB، إعداد حساب Google Play Developer، متطلبات الاختبار المغلق، وربط إعلانات AdMob.",
+          comments: [
+            { author: "محمد طارق", time: "منذ يومين", text: "أحلى حاجة إنك وضحت شروط الاختبار المغلق بالتفصيل." }
+          ]
+        },
+        {
+          id: "v4",
+          title: "أسهل طريقة لعمل كشري بيتي بطعم المحلات وسر الدقة والتقلية المقرمشة",
+          channel: "مطبخ البيت المصري",
+          channelColor: "#ddab52",
+          subscribers: 135000,
+          category: "طبخ",
+          views: 312900,
+          likes: 19400,
+          duration: "08:32",
+          seconds: 512,
+          date: "منذ 5 أيام",
+          monetized: true,
+          rpm: 0.95,
+          theme: "food",
+          description: "وصفة سريعة واقتصادية خطوة بخطوة مع كل الأسرار اللي بتخلي الصلصة والدقة تطلع مظبوطة من أول مرة.",
+          comments: [
+            { author: "ندى إبراهيم", time: "منذ 12 ساعة", text: "جربتها النهاردة وعجبت البيت كله، تسلم إيدك!" }
+          ]
+        },
+        {
+          id: "v5",
+          title: "تحليل فني: كيف تتحول الهجمة المرتدة إلى هدف في أقل من 7 ثواني؟",
+          channel: "تكتيك الملعب",
+          channelColor: "#c49442",
+          subscribers: 77800,
+          category: "رياضة",
+          views: 96500,
+          likes: 5120,
+          duration: "14:05",
+          seconds: 845,
+          date: "منذ 3 أيام",
+          monetized: true,
+          rpm: 1.1,
+          theme: "sport",
+          description: "قراءة تكتيكية مبسطة بالرسوم التوضيحية للتحولات السريعة وانتشار اللاعبين في الثلث الأخير من الملعب.",
+          comments: []
+        },
+        {
+          id: "v6",
+          title: "بودكاست حوار صريح: تجربة بناء شركة ناشئة من غرفة صغيرة في مصر",
+          channel: "مساحة حوار",
+          channelColor: "#cfa04e",
+          subscribers: 39100,
+          category: "بودكاست",
+          views: 58300,
+          likes: 3290,
+          duration: "38:22",
+          seconds: 2302,
+          date: "منذ 6 أيام",
+          monetized: true,
+          rpm: 1.85,
+          theme: "pod",
+          description: "نقاش مفتوح عن التحديات الحقيقية، تسعير الخدمة، جذب أول 1000 عميل، وإدارة الوقت أثناء البداية.",
+          comments: [
+            { author: "عمر عادل", time: "منذ يوم", text: "حلقة ملهمة جداً للشباب اللي لسه بتبدأ." }
+          ]
+        },
+        {
+          id: "v7",
+          title: "مراجعة أفضل موبايلات للتصوير والمونتاج وصناعة المحتوى في السوق المصري",
+          channel: "تقنية اليوم",
+          channelColor: "#b98d3f",
+          subscribers: 112000,
+          category: "تقنية",
+          views: 174600,
+          likes: 8810,
+          duration: "11:16",
+          seconds: 676,
+          date: "منذ 3 أيام",
+          monetized: true,
+          rpm: 1.65,
+          theme: "tech",
+          description: "مقارنة فعلية بين الكاميرات واستقرار الفيديو وأداء البطارية عشان تختار أفضل موبايل لميزانيتك قبل ما تشتري.",
+          comments: []
+        },
+        {
+          id: "v8",
+          title: "تحدي بناء إمبراطورية كاملة في لعبة استراتيجية بدون أي خسائر",
+          channel: "عالم الجيمنج",
+          channelColor: "#e0b35e",
+          subscribers: 88600,
+          category: "ألعاب",
+          views: 142100,
+          likes: 9320,
+          duration: "19:40",
+          seconds: 1180,
+          date: "منذ يوم",
+          monetized: true,
+          rpm: 1.0,
+          theme: "game",
+          description: "خطة البداية السريعة وتوزيع الموارد عشان تبني دفاع قوي وتسيطر على الخريطة من أول 20 دقيقة.",
+          comments: [
+            { author: "يوسف سامي", time: "منذ 4 ساعات", text: "أجمد تحدي شوفته الشهر ده!" }
+          ]
+        }
+      ];
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem("alsadat_proto_v2");
+          return raw ? JSON.parse(raw) : null;
+        } catch (e) { return null; }
+      }
+      function saveState() {
+        try {
+          const clean = state.videos.map(v => {
+            const c = Object.assign({}, v);
+            delete c.blobUrl;
+            return c;
+          });
+          localStorage.setItem("alsadat_proto_v2", JSON.stringify({
+            videos: clean,
+            likedIds: state.likedIds,
+            savedIds: state.savedIds,
+            subscribedChannels: state.subscribedChannels
+          }));
+        } catch (e) {}
+      }
+
+      const persisted = loadState();
+      const state = {
+        videos: persisted && Array.isArray(persisted.videos) ? persisted.videos : DEFAULT_VIDEOS,
+        likedIds: persisted && Array.isArray(persisted.likedIds) ? persisted.likedIds : [],
+        savedIds: persisted && Array.isArray(persisted.savedIds) ? persisted.savedIds : [],
+        subscribedChannels: persisted && Array.isArray(persisted.subscribedChannels) ? persisted.subscribedChannels : ["أكاديمية السادات"],
+        currentNav: "home",
+        selectedCategory: "الكل",
+        searchQuery: "",
+        activeVideoId: null,
+        playerPlaying: false,
+        playerMuted: false,
+        playerSec: 0,
+        playerTimer: null,
+        adTimer: null,
+        qualityIndex: 0
+      };
+
+      const QUALITIES = ["1080p HD", "720p HD", "480p", "360p"];
+
+      function formatViews(n) {
+        if (n >= 1000000) return (n / 1000000).toFixed(1).replace(/\.0$/, "") + " مليون";
+        if (n >= 1000) return (n / 1000).toFixed(n >= 10000 ? 0 : 1).replace(/\.0$/, "") + " ألف";
+        return String(n);
+      }
+      function formatTime(sec) {
+        const s = Math.max(0, Math.floor(sec));
+        return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+      }
+      function formatMoney(usd) {
+        return usd.toFixed(usd >= 100 ? 0 : 2) + " $";
+      }
+      function estimateVideoUsd(v) {
+        return v.monetized ? (v.views / 1000) * (v.rpm || 1.2) : 0;
+      }
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById("toast");
+        el.textContent = msg;
+        el.classList.remove("hidden");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add("hidden"), 2600);
+      }
+
+      function buildThumbSVG(video, compact) {
+        const t = THUMB_THEMES[video.theme] || THUMB_THEMES.nile;
+        const gid = "g_" + video.id + (compact ? "_c" : "");
+        const tag = escapeHtml(video.category);
+        let motif = "";
+
+        if (t.motif === "sunset") {
+          motif = `
+            <circle cx="240" cy="118" r="78" fill="${t.accent}" opacity="0.14"/>
+            <circle cx="240" cy="118" r="38" fill="${t.accent}" opacity="0.78"/>
+            <path d="M0 165 Q130 138 245 158 T480 152 L480 270 L0 270 Z" fill="#0c0c0e" opacity="0.65"/>
+            <path d="M0 192 Q150 176 280 196 T480 186 L480 270 L0 270 Z" fill="#08080a" opacity="0.82"/>
+            <rect x="196" y="200" width="88" height="3.5" rx="2" fill="${t.accent}" opacity="0.5"/>
+            <rect x="218" y="212" width="44" height="2.5" rx="1.5" fill="${t.accent}" opacity="0.32"/>`;
+        } else if (t.motif === "bars") {
+          motif = `
+            <rect x="52" y="76" width="165" height="10" rx="5" fill="${t.accent}" opacity="0.8"/>
+            <rect x="52" y="102" width="235" height="8" rx="4" fill="#f5f1e8" opacity="0.22"/>
+            <rect x="52" y="124" width="190" height="8" rx="4" fill="${t.accent}" opacity="0.4"/>
+            <rect x="52" y="146" width="265" height="8" rx="4" fill="#f5f1e8" opacity="0.14"/>
+            <circle cx="385" cy="130" r="56" fill="none" stroke="${t.accent}" stroke-width="3" opacity="0.42"/>
+            <circle cx="385" cy="130" r="24" fill="${t.accent}" opacity="0.22"/>`;
+        } else if (t.motif === "rings") {
+          motif = `
+            <circle cx="348" cy="136" r="102" fill="${t.accent}" opacity="0.1"/>
+            <circle cx="348" cy="136" r="68" fill="none" stroke="${t.accent}" stroke-width="5" opacity="0.32"/>
+            <circle cx="348" cy="136" r="30" fill="${t.accent}" opacity="0.58"/>
+            <circle cx="115" cy="88" r="44" fill="#f5f1e8" opacity="0.06"/>`;
+        } else if (t.motif === "pitch") {
+          motif = `
+            <rect x="34" y="34" width="412" height="202" rx="12" fill="none" stroke="${t.accent}" stroke-opacity="0.25" stroke-width="2"/>
+            <line x1="240" y1="34" x2="240" y2="236" stroke="${t.accent}" stroke-opacity="0.22" stroke-width="2"/>
+            <circle cx="240" cy="135" r="42" fill="none" stroke="${t.accent}" stroke-width="3" opacity="0.55"/>
+            <path d="M90 185 Q200 72 346 105" fill="none" stroke="${t.accent}" stroke-width="4" stroke-dasharray="10 8" stroke-linecap="round"/>
+            <circle cx="346" cy="105" r="8" fill="${t.accent}"/>`;
+        } else if (t.motif === "waves") {
+          motif = `
+            <path d="M0 155 Q60 95 120 155 T240 155 T360 155 T480 155" fill="none" stroke="${t.accent}" stroke-width="4" opacity="0.55"/>
+            <path d="M0 176 Q60 128 120 176 T240 176 T360 176 T480 176" fill="none" stroke="#f5f1e8" stroke-width="2" opacity="0.22"/>
+            <rect x="214" y="64" width="52" height="84" rx="26" fill="${t.accent}" opacity="0.25"/>
+            <rect x="228" y="78" width="24" height="56" rx="12" fill="${t.accent}" opacity="0.85"/>`;
+        } else if (t.motif === "grid") {
+          motif = `
+            <polygon points="240,46 332,98 332,198 240,248 148,198 148,98" fill="${t.accent}" opacity="0.12" stroke="${t.accent}" stroke-width="2.5"/>
+            <polygon points="240,86 296,118 296,180 240,212 184,180 184,118" fill="${t.accent}" opacity="0.24"/>
+            <circle cx="384" cy="176" r="26" fill="${t.accent}" opacity="0.18"/>`;
+        } else if (t.motif === "circuit") {
+          motif = `
+            <path d="M60 72 H170 L205 106 H310" fill="none" stroke="${t.accent}" stroke-width="3" opacity="0.45"/>
+            <path d="M420 190 H300 L265 156 H140" fill="none" stroke="#f5f1e8" stroke-width="2" opacity="0.2"/>
+            <rect x="195" y="92" width="90" height="90" rx="18" fill="#0c0c0e" fill-opacity="0.65" stroke="${t.accent}" stroke-width="3"/>
+            <circle cx="240" cy="137" r="18" fill="${t.accent}" opacity="0.88"/>`;
+        } else {
+          motif = `
+            <path d="M72 204 L165 112 L235 162 L336 74 L418 128" fill="none" stroke="${t.accent}" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
+            <circle cx="336" cy="74" r="10" fill="${t.accent}"/>
+            <rect x="65" y="218" width="350" height="4" rx="2" fill="#f5f1e8" opacity="0.18"/>
+            <circle cx="165" cy="112" r="7" fill="#f5f1e8" opacity="0.8"/>`;
+        }
+
+        return `
+          <svg viewBox="0 0 480 270" class="w-full h-full object-cover thumb-media" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+            <defs>
+              <linearGradient id="${gid}" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="${t.bg1}"/>
+                <stop offset="55%" stop-color="${t.bg2}"/>
+                <stop offset="100%" stop-color="${t.bg3}"/>
+              </linearGradient>
+            </defs>
+            <rect width="480" height="270" fill="url(#${gid})"/>
+            ${motif}
+            <rect width="480" height="270" fill="url(#${gid})" opacity="0.15"/>
+            ${compact ? "" : `<rect x="20" y="18" width="118" height="30" rx="15" fill="rgba(12,12,14,0.68)" stroke="rgba(212,162,76,0.35)"/>
+            <text x="79" y="38" text-anchor="middle" fill="#e6bc6b" font-size="13.5" font-weight="700">${tag}</text>`}
+          </svg>
+        `;
+      }
+
+      const viewFeed = document.getElementById("viewFeed");
+      const viewWatch = document.getElementById("viewWatch");
+      const viewStudio = document.getElementById("viewStudio");
+      const viewMobile = document.getElementById("viewMobile");
+      const sidebar = document.getElementById("sidebar");
+      const drawerOverlay = document.getElementById("drawerOverlay");
+
+      function updateSidebarStats() {
+        document.getElementById("subCountBadge").textContent = state.subscribedChannels.length;
+        const totalUsd = state.videos.reduce((s, v) => s + estimateVideoUsd(v), 0);
+        document.getElementById("sidebarEstRevenue").textContent = formatMoney(totalUsd);
+      }
+
+      function closeDrawer() {
+        sidebar.classList.add("translate-x-full");
+        drawerOverlay.classList.add("hidden");
+      }
+
+      function setActiveNavButton(nav) {
+        document.querySelectorAll(".nav-item").forEach(btn => {
+          btn.classList.toggle("active", btn.dataset.nav === nav);
+        });
+      }
+
+      function stopPlayback() {
+        clearInterval(state.playerTimer);
+        clearInterval(state.adTimer);
+        state.playerPlaying = false;
+        const real = document.getElementById("realVideoEl");
+        if (real && !real.paused) real.pause();
+      }
+
+      function switchView(nav) {
+        stopPlayback();
+        state.currentNav = nav;
+        setActiveNavButton(nav === "watch" ? "home" : nav);
+        closeDrawer();
+
+        viewFeed.classList.add("hidden");
+        viewWatch.classList.add("hidden");
+        viewStudio.classList.add("hidden");
+        viewMobile.classList.add("hidden");
+
+        if (nav === "studio") {
+          viewStudio.classList.remove("hidden");
+          renderStudio();
+        } else if (nav === "mobile") {
+          viewMobile.classList.remove("hidden");
+          renderMobilePreview();
+        } else if (nav === "watch") {
+          viewWatch.classList.remove("hidden");
+        } else {
+          viewFeed.classList.remove("hidden");
+          renderCategories();
+          renderFeed();
+        }
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      function renderCategories() {
+        const strip = document.getElementById("categoryStrip");
+        if (state.currentNav === "home" || state.currentNav === "trending") {
+          strip.classList.remove("hidden");
+          strip.innerHTML = CATEGORIES.map(cat => {
+            const active = state.selectedCategory === cat;
+            return `<button type="button" data-cat="${escapeHtml(cat)}"
+              class="shrink-0 whitespace-nowrap px-4 py-1.5 rounded-full text-xs font-bold transition-colors ${active ? "gold-btn" : "hover:bg-white/10"}"
+              style="${active ? "" : "background-color: var(--sadat-card); border: 1px solid var(--sadat-border); color: var(--sadat-text);"}">
+              ${escapeHtml(cat)}
+            </button>`;
+          }).join("");
+
+          strip.querySelectorAll("button").forEach(btn => {
+            btn.addEventListener("click", () => {
+              state.selectedCategory = btn.dataset.cat;
+              renderCategories();
+              renderFeed();
+            });
+          });
+        } else {
+          strip.classList.add("hidden");
+        }
+      }
+
+      function getFilteredVideos() {
+        let list = state.videos.slice();
+        if (state.currentNav === "trending") list.sort((a, b) => b.views - a.views);
+        else if (state.currentNav === "subscriptions") list = list.filter(v => state.subscribedChannels.includes(v.channel));
+        else if (state.currentNav === "saved") list = list.filter(v => state.savedIds.includes(v.id));
+
+        if ((state.currentNav === "home" || state.currentNav === "trending") && state.selectedCategory !== "الكل") {
+          list = list.filter(v => v.category === state.selectedCategory);
+        }
+        const q = state.searchQuery.trim().toLowerCase();
+        if (q) {
+          list = list.filter(v =>
+            v.title.toLowerCase().includes(q) ||
+            v.channel.toLowerCase().includes(q) ||
+            v.category.toLowerCase().includes(q)
+          );
+        }
+        return list;
+      }
+
+      function renderFeed() {
+        const titles = {
+          home: ["استكشف الفيديوهات", "منصة السادات — شاهد وشارك محتواك وحقّق أرباحاً من المشاهدات."],
+          trending: ["الأكثر مشاهدة", "الفيديوهات الأعلى تفاعلاً ومشاهدة الآن."],
+          subscriptions: ["الاشتراكات", "أحدث فيديوهات القنوات التي اشتركت بها."],
+          saved: ["المحفوظات", "فيديوهاتك المحفوظة للمشاهدة لاحقاً."]
+        };
+        const [t, s] = titles[state.currentNav] || titles.home;
+        document.getElementById("feedTitle").textContent = t;
+        document.getElementById("feedSubtitle").textContent = s;
+
+        document.getElementById("clearFiltersBtn").classList.toggle("hidden", !(state.searchQuery.trim() || state.selectedCategory !== "الكل"));
+
+        const list = getFilteredVideos();
+        document.getElementById("videoCountLabel").textContent = `${list.length} فيديو`;
+
+        const grid = document.getElementById("videoGrid");
+        const empty = document.getElementById("feedEmpty");
+        if (list.length === 0) {
+          grid.innerHTML = "";
+          empty.classList.remove("hidden");
+          return;
+        }
+        empty.classList.add("hidden");
+
+        let html = "";
+        list.forEach((v, idx) => {
+          html += `
+            <article data-vid="${escapeHtml(v.id)}" class="video-card cursor-pointer flex flex-col gap-3 min-w-0">
+              <div class="thumb-frame relative w-full aspect-video rounded-2xl overflow-hidden border bg-[#17171d]">
+                ${buildThumbSVG(v, false)}
+                <div class="play-overlay absolute inset-0 bg-black/35 flex items-center justify-center">
+                  <span class="w-12 h-12 rounded-full gold-btn flex items-center justify-center shadow-lg">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"></path></svg>
+                  </span>
+                </div>
+                <span class="absolute bottom-2 left-2 px-2 py-0.5 rounded-md bg-black/80 text-[#f5f1e8] text-xs font-mono tabular-nums">${escapeHtml(v.duration)}</span>
+                ${v.monetized ? `<span class="absolute bottom-2 right-2 w-2 h-2 rounded-full" title="الربح مفعّل" style="background: var(--sadat-green); box-shadow: 0 0 0 3px rgba(12,12,14,0.65);"></span>` : ""}
+              </div>
+
+              <div class="flex items-start gap-2.5 px-0.5 min-w-0">
+                <div class="w-9 h-9 rounded-full flex items-center justify-center text-xs font-extrabold text-[#141008] shrink-0" style="background:${v.channelColor || '#d4a24c'};">
+                  ${escapeHtml(v.channel.trim().charAt(0))}
+                </div>
+                <div class="min-w-0 flex-1 space-y-1">
+                  <h2 class="card-title text-sm font-bold text-[#f5f1e8] line-clamp-2 leading-snug transition-colors">${escapeHtml(v.title)}</h2>
+                  <p class="text-xs truncate" style="color: var(--sadat-muted);">${escapeHtml(v.channel)}</p>
+                  <p class="text-xs" style="color: var(--sadat-dim);">${formatViews(v.views)} مشاهدة • ${escapeHtml(v.date)}</p>
+                </div>
+              </div>
+            </article>
+          `;
+
+          if (state.currentNav === "home" && !state.searchQuery.trim() && idx === 3) {
+            html += `
+              <article id="feedAdCard" class="cursor-pointer flex flex-col gap-3 min-w-0">
+                <div class="relative w-full aspect-video rounded-2xl overflow-hidden p-4 flex flex-col justify-between transition-colors hover:border-[#d4a24c]/60"
+                  style="background: linear-gradient(145deg, #1b1710, #121216); border: 1px dashed rgba(212,162,76,0.4);">
+                  <div class="flex items-center justify-between text-xs">
+                    <span class="px-2.5 py-0.5 rounded-full font-extrabold" style="background: var(--sadat-gold-soft); color: var(--sadat-gold-bright);">إعلان مموّل</span>
+                    <span class="font-mono" style="color: var(--sadat-dim);">AdSense</span>
+                  </div>
+                  <div class="space-y-1">
+                    <p class="text-sm font-extrabold text-[#f5f1e8]">مساحة إعلانية داخل الخلاصة</p>
+                    <p class="text-xs leading-relaxed" style="color: var(--sadat-muted);">دخل إضافي تلقائي بعد ربط المنصة بإعلانات جوجل.</p>
+                  </div>
+                  <span class="text-xs font-bold" style="color: var(--sadat-gold-bright);">افتح حاسبة الأرباح ←</span>
+                </div>
+                <p class="text-xs px-0.5 font-semibold" style="color: var(--sadat-dim);">معاينة نظام الربح • السادات</p>
+              </article>
+            `;
+          }
+        });
+
+        grid.innerHTML = html;
+        grid.querySelectorAll("article[data-vid]").forEach(c => c.addEventListener("click", () => openWatch(c.dataset.vid)));
+        const adCard = document.getElementById("feedAdCard");
+        if (adCard) adCard.addEventListener("click", () => switchView("studio"));
+      }
+
+      function openWatch(videoId) {
+        const video = state.videos.find(v => v.id === videoId);
+        if (!video) return;
+
+        video.views += 1;
+        state.activeVideoId = video.id;
+        saveState();
+        updateSidebarStats();
+
+        switchView("watch");
+
+        document.getElementById("watchCategoryBadge").textContent = video.category;
+        document.getElementById("watchMonetizedBadge").textContent = video.monetized ? "الربح مفعّل" : "بدون إعلانات";
+        document.getElementById("watchTitle").textContent = video.title;
+        document.getElementById("watchChannel").textContent = video.channel;
+        document.getElementById("watchChannelSubs").textContent = formatViews(video.subscribers) + " مشترك";
+        const avatar = document.getElementById("watchAvatar");
+        avatar.style.background = video.channelColor || "#d4a24c";
+        avatar.textContent = video.channel.trim().charAt(0);
+        document.getElementById("watchViews").textContent = formatViews(video.views) + " مشاهدة";
+        document.getElementById("watchDate").textContent = video.date;
+        document.getElementById("watchEstEarnings").textContent = "أرباح تقديرية: " + formatMoney(estimateVideoUsd(video));
+        document.getElementById("watchDesc").textContent = video.description || "لا يوجد وصف إضافي.";
+
+        updateWatchActionButtons(video);
+        renderComments(video);
+        renderRecommended(video.id);
+
+        const realEl = document.getElementById("realVideoEl");
+        const simStage = document.getElementById("simPlayerStage");
+        document.getElementById("adOverlay").classList.add("hidden");
+
+        if (video.blobUrl) {
+          realEl.src = video.blobUrl;
+          realEl.classList.remove("hidden");
+          simStage.classList.add("hidden");
+        } else {
+          realEl.classList.add("hidden");
+          realEl.removeAttribute("src");
+          simStage.classList.remove("hidden");
+          document.getElementById("simPlayerThumb").innerHTML = buildThumbSVG(video, true);
+          state.playerSec = 0;
+          state.playerPlaying = false;
+          updatePlayerUI(video);
+          if (video.monetized) startPreRollAd(video);
+        }
+      }
+
+      function startPreRollAd(video) {
+        stopPlayback();
+        const overlay = document.getElementById("adOverlay");
+        const bar = document.getElementById("adProgressBar");
+        const skipBtn = document.getElementById("skipAdBtn");
+        overlay.classList.remove("hidden");
+
+        let elapsed = 0;
+        const total = 4;
+        bar.style.width = "0%";
+        skipBtn.disabled = true;
+        skipBtn.className = "px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap cursor-not-allowed";
+        skipBtn.style = "background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.7);";
+        skipBtn.textContent = `تخطي بعد ${total} ث`;
+
+        state.adTimer = setInterval(() => {
+          elapsed += 1;
+          bar.style.width = Math.min(100, (elapsed / total) * 100) + "%";
+          const rem = total - elapsed;
+          if (rem > 0) {
+            skipBtn.textContent = `تخطي بعد ${rem} ث`;
+          } else {
+            clearInterval(state.adTimer);
+            skipBtn.disabled = false;
+            skipBtn.style = "";
+            skipBtn.className = "px-4 py-2 rounded-full gold-btn text-xs font-extrabold whitespace-nowrap";
+            skipBtn.textContent = "تخطي الإعلان وتشغيل الفيديو";
+          }
+        }, 1000);
+
+        skipBtn.onclick = () => {
+          clearInterval(state.adTimer);
+          overlay.classList.add("hidden");
+          togglePlay(video, true);
+        };
+      }
+
+      function updatePlayerUI(video) {
+        const total = video.seconds || 600;
+        document.getElementById("playerSeek").value = Math.min(100, (state.playerSec / total) * 100);
+        document.getElementById("playerTimeLabel").textContent = `${formatTime(state.playerSec)} / ${formatTime(total)}`;
+        document.getElementById("smallPlayBtn").textContent = state.playerPlaying ? "إيقاف" : "تشغيل";
+        document.getElementById("playerStatusText").textContent = state.playerPlaying ? "جاري التشغيل" : "متوقف مؤقتاً";
+        document.getElementById("bigPlayIcon").innerHTML = state.playerPlaying
+          ? `<rect x="6" y="5" width="4.5" height="14" rx="1"></rect><rect x="13.5" y="5" width="4.5" height="14" rx="1"></rect>`
+          : `<path d="M8 5v14l11-7z"></path>`;
+        const eq = document.getElementById("audioEq");
+        if (state.playerPlaying && !state.playerMuted) {
+          eq.classList.remove("hidden");
+          eq.querySelectorAll(".eq-bar").forEach(b => b.classList.remove("eq-paused"));
+        } else {
+          eq.classList.add("hidden");
+        }
+      }
+
+      function togglePlay(video, forcePlay) {
+        if (!video) return;
+        const shouldPlay = typeof forcePlay === "boolean" ? forcePlay : !state.playerPlaying;
+        state.playerPlaying = shouldPlay;
+        clearInterval(state.playerTimer);
+        if (shouldPlay) {
+          state.playerTimer = setInterval(() => {
+            state.playerSec += 1;
+            if (state.playerSec >= (video.seconds || 600)) {
+              state.playerSec = 0;
+              state.playerPlaying = false;
+              clearInterval(state.playerTimer);
+            }
+            updatePlayerUI(video);
+          }, 1000);
+        }
+        updatePlayerUI(video);
+      }
+
+      function updateWatchActionButtons(video) {
+        const isLiked = state.likedIds.includes(video.id);
+        const isSaved = state.savedIds.includes(video.id);
+        const isSub = state.subscribedChannels.includes(video.channel);
+
+        const likeBtn = document.getElementById("likeBtn");
+        likeBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="${isLiked ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.3a2 2 0 0 0 2-1.7l1.4-9a2 2 0 0 0-2-2.3H14z"></path><path d="M7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"></path></svg>
+          <span class="font-mono tabular-nums">${formatViews(video.likes + (isLiked ? 1 : 0))}</span>`;
+        likeBtn.className = `h-9 px-3.5 rounded-full text-xs font-bold flex items-center gap-1.5 transition-colors ${isLiked ? "gold-btn" : "surface-card hover:bg-white/5 text-[#f5f1e8]"}`;
+
+        const saveBtn = document.getElementById("saveBtn");
+        saveBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="${isSaved ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"></path></svg>
+          <span>${isSaved ? "تم الحفظ" : "حفظ"}</span>`;
+        saveBtn.className = `h-9 px-3.5 rounded-full text-xs font-bold flex items-center gap-1.5 transition-colors ${isSaved ? "" : "surface-card hover:bg-white/5 text-[#f5f1e8]"}`;
+        saveBtn.style = isSaved ? "background: var(--sadat-gold-soft); border: 1px solid rgba(212,162,76,0.45); color: var(--sadat-gold-bright);" : "";
+
+        const subBtn = document.getElementById("subscribeBtn");
+        subBtn.textContent = isSub ? "مشترك ✓" : "اشتراك";
+        subBtn.className = `mr-2 h-9 px-4 rounded-full text-xs font-extrabold transition-colors ${isSub ? "surface-card text-[#e6bc6b]" : "gold-btn"}`;
+      }
+
+      function renderComments(video) {
+        const list = video.comments || [];
+        document.getElementById("commentsCount").textContent = `${list.length} تعليق`;
+        const box = document.getElementById("commentsList");
+        if (list.length === 0) {
+          box.innerHTML = `<p class="text-xs py-2" style="color: var(--sadat-muted);">كن أول من يعلّق على هذا الفيديو.</p>`;
+          return;
+        }
+        box.innerHTML = list.map(c => `
+          <div class="flex items-start gap-2.5 pt-3 border-t first:border-0 first:pt-0" style="border-color: var(--sadat-border-soft);">
+            <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0" style="background: rgba(255,255,255,0.06); color: var(--sadat-gold-bright);">
+              ${escapeHtml(c.author.charAt(0))}
+            </div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 text-xs">
+                <span class="font-bold text-[#f5f1e8]">${escapeHtml(c.author)}</span>
+                <span style="color: var(--sadat-dim);">${escapeHtml(c.time)}</span>
+              </div>
+              <p class="text-sm mt-0.5 leading-relaxed" style="color: var(--sadat-text);">${escapeHtml(c.text)}</p>
+            </div>
+          </div>
+        `).join("");
+      }
+
+      function renderRecommended(currentId) {
+        const others = state.videos.filter(v => v.id !== currentId).slice(0, 6);
+        const container = document.getElementById("recommendedList");
+        container.innerHTML = others.map(v => `
+          <div data-vid="${escapeHtml(v.id)}" class="video-card cursor-pointer flex gap-3 items-start">
+            <div class="thumb-frame relative w-36 sm:w-40 shrink-0 aspect-video rounded-xl overflow-hidden border bg-[#17171d]">
+              ${buildThumbSVG(v, true)}
+              <span class="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-black/80 text-white text-xs font-mono tabular-nums">${escapeHtml(v.duration)}</span>
+            </div>
+            <div class="min-w-0 flex-1 space-y-1">
+              <p class="card-title text-xs sm:text-sm font-bold text-[#f5f1e8] line-clamp-2 leading-snug transition-colors">${escapeHtml(v.title)}</p>
+              <p class="text-xs truncate" style="color: var(--sadat-muted);">${escapeHtml(v.channel)}</p>
+              <p class="text-xs" style="color: var(--sadat-dim);">${formatViews(v.views)} مشاهدة</p>
+            </div>
+          </div>
+        `).join("");
+        container.querySelectorAll("[data-vid]").forEach(el => el.addEventListener("click", () => openWatch(el.dataset.vid)));
+      }
+
+      function renderStudio() {
+        const totalViews = state.videos.reduce((s, v) => s + v.views, 0);
+        const totalUsd = state.videos.reduce((s, v) => s + estimateVideoUsd(v), 0);
+
+        document.getElementById("kpiViews").textContent = formatViews(totalViews);
+        document.getElementById("kpiRevenue").textContent = formatMoney(totalUsd);
+        document.getElementById("kpiVideos").textContent = state.videos.length;
+        document.getElementById("kpiSubs").textContent = state.subscribedChannels.length;
+
+        const tbody = document.getElementById("studioTableBody");
+        tbody.innerHTML = state.videos.map(v => `
+          <tr class="hover:bg-white/[0.03] cursor-pointer transition-colors" data-vid="${escapeHtml(v.id)}">
+            <td class="py-3 px-2 font-bold text-[#f5f1e8] max-w-[240px] truncate">${escapeHtml(v.title)}</td>
+            <td class="py-3 px-2 text-xs" style="color: var(--sadat-muted);">${escapeHtml(v.channel)}</td>
+            <td class="py-3 px-2 font-mono tabular-nums text-xs text-[#f5f1e8]">${formatViews(v.views)}</td>
+            <td class="py-3 px-2 text-xs">
+              <span class="px-2.5 py-0.5 rounded-full font-bold"
+                style="${v.monetized ? "background: rgba(52,211,153,0.12); color: #34d399;" : "background: rgba(255,255,255,0.06); color: #9e9788;"}">
+                ${v.monetized ? "إعلانات مفعّلة" : "غير مفعّل"}
+              </span>
+            </td>
+            <td class="py-3 px-2 font-mono tabular-nums font-bold text-xs" style="color: var(--sadat-gold-bright);">${formatMoney(estimateVideoUsd(v))}</td>
+          </tr>
+        `).join("");
+        tbody.querySelectorAll("tr[data-vid]").forEach(r => r.addEventListener("click", () => openWatch(r.dataset.vid)));
+
+        renderViewsChart();
+        updateCalculator();
+      }
+
+      function renderViewsChart() {
+        const days = [
+          { label: "السبت", val: 38 },
+          { label: "الأحد", val: 52 },
+          { label: "الاثنين", val: 46 },
+          { label: "الثلاثاء", val: 64 },
+          { label: "الأربعاء", val: 78 },
+          { label: "الخميس", val: 92 },
+          { label: "الجمعة", val: 112 }
+        ];
+        const max = 120, w = 520, h = 190, padB = 34, padT = 22, barW = 42, gap = 28, startX = 28;
+        const bars = days.map((d, i) => {
+          const barH = Math.round(((h - padB - padT) * d.val) / max);
+          const x = startX + i * (barW + gap);
+          const y = h - padB - barH;
+          return `
+            <g>
+              <rect x="${x}" y="${y}" width="${barW}" height="${barH}" rx="8" fill="${i === 6 ? "#e6bc6b" : "#b88a3c"}" opacity="${i === 6 ? "1" : "0.72"}"/>
+              <text x="${x + barW / 2}" y="${y - 7}" text-anchor="middle" fill="#9e9788" font-size="12" font-family="monospace">${d.val}k</text>
+              <text x="${x + barW / 2}" y="${h - 10}" text-anchor="middle" fill="#9e9788" font-size="12">${d.label}</text>
+            </g>
+          `;
+        }).join("");
+        document.getElementById("viewsChart").innerHTML = `
+          <svg viewBox="0 0 ${w} ${h}" class="w-full min-w-[380px] h-auto">
+            <line x1="16" y1="${h - padB}" x2="${w - 16}" y2="${h - padB}" stroke="#26262f" stroke-width="1"/>
+            ${bars}
+          </svg>
+        `;
+      }
+
+      function updateCalculator() {
+        const views = Number(document.getElementById("calcViews").value);
+        const rpm = Number(document.getElementById("calcRegion").value);
+        const usd = (views / 1000) * rpm;
+        document.getElementById("calcViewsReadout").textContent = views.toLocaleString("en-US");
+        document.getElementById("calcResultUsd").textContent = Math.round(usd).toLocaleString("en-US") + " $";
+        document.getElementById("calcResultEgp").textContent = "≈ " + Math.round(usd * 50).toLocaleString("en-US") + " ج.م (تقديري)";
+      }
+
+      function renderMobilePreview() {
+        const sample = state.videos.slice(0, 2);
+        document.getElementById("mobileMockCards").innerHTML = sample.map(v => `
+          <div class="rounded-xl overflow-hidden" style="background: var(--sadat-card); border: 1px solid var(--sadat-border);">
+            <div class="aspect-video w-full">${buildThumbSVG(v, true)}</div>
+            <div class="p-2.5">
+              <p class="text-xs font-bold text-[#f5f1e8] line-clamp-2 leading-snug">${escapeHtml(v.title)}</p>
+              <p class="text-xs mt-1" style="color: var(--sadat-muted);">${escapeHtml(v.channel)} • ${formatViews(v.views)}</p>
+            </div>
+          </div>
+        `).join("");
+      }
+
+      // Wire events
+      document.getElementById("menuToggleBtn").addEventListener("click", () => {
+        if (sidebar.classList.contains("translate-x-full")) {
+          sidebar.classList.remove("translate-x-full");
+          drawerOverlay.classList.remove("hidden");
+        } else closeDrawer();
+      });
+      drawerOverlay.addEventListener("click", closeDrawer);
+
+      document.getElementById("brandHomeBtn").addEventListener("click", () => {
+        state.selectedCategory = "الكل";
+        state.searchQuery = "";
+        document.getElementById("searchInput").value = "";
+        switchView("home");
+      });
+      document.getElementById("headerStudioBtn").addEventListener("click", () => switchView("studio"));
+      document.getElementById("sidebarEarningsBtn").addEventListener("click", () => switchView("studio"));
+      document.getElementById("backToFeedBtn").addEventListener("click", () => switchView("home"));
+      document.getElementById("adPreviewInfoBtn").addEventListener("click", () => switchView("studio"));
+
+      document.querySelectorAll(".nav-item").forEach(btn => btn.addEventListener("click", () => switchView(btn.dataset.nav)));
+
+      function applySearch(q) {
+        state.searchQuery = q;
+        document.getElementById("searchInput").value = q;
+        document.getElementById("mobileSearchInput").value = q;
+        switchView("home");
+      }
+      document.getElementById("searchForm").addEventListener("submit", e => { e.preventDefault(); applySearch(document.getElementById("searchInput").value); });
+      document.getElementById("mobileSearchForm").addEventListener("submit", e => { e.preventDefault(); applySearch(document.getElementById("mobileSearchInput").value); });
+      document.getElementById("mobileSearchToggle").addEventListener("click", () => document.getElementById("mobileSearchBar").classList.toggle("hidden"));
+      document.getElementById("clearFiltersBtn").addEventListener("click", () => { state.selectedCategory = "الكل"; applySearch(""); });
+      document.getElementById("emptyActionBtn").addEventListener("click", () => { state.selectedCategory = "الكل"; applySearch(""); });
+
+      document.getElementById("bigPlayBtn").addEventListener("click", () => togglePlay(state.videos.find(x => x.id === state.activeVideoId)));
+      document.getElementById("smallPlayBtn").addEventListener("click", () => togglePlay(state.videos.find(x => x.id === state.activeVideoId)));
+      document.getElementById("muteBtn").addEventListener("click", () => {
+        state.playerMuted = !state.playerMuted;
+        document.getElementById("muteBtn").textContent = state.playerMuted ? "مكتوم" : "الصوت";
+        const v = state.videos.find(x => x.id === state.activeVideoId);
+        if (v) updatePlayerUI(v);
+      });
+      document.getElementById("playerSeek").addEventListener("input", e => {
+        const v = state.videos.find(x => x.id === state.activeVideoId);
+        if (!v) return;
+        state.playerSec = Math.round(((v.seconds || 600) * Number(e.target.value)) / 100);
+        updatePlayerUI(v);
+      });
+      document.getElementById("qualityBtn").addEventListener("click", () => {
+        state.qualityIndex = (state.qualityIndex + 1) % QUALITIES.length;
+        document.getElementById("qualityBtn").textContent = QUALITIES[state.qualityIndex];
+        showToast("الجودة الآن: " + QUALITIES[state.qualityIndex]);
+      });
+      document.getElementById("replayAdBtn").addEventListener("click", () => {
+        const v = state.videos.find(x => x.id === state.activeVideoId);
+        if (v) startPreRollAd(v);
+      });
+
+      document.getElementById("likeBtn").addEventListener("click", () => {
+        const v = state.videos.find(x => x.id === state.activeVideoId);
+        if (!v) return;
+        const i = state.likedIds.indexOf(v.id);
+        if (i >= 0) state.likedIds.splice(i, 1);
+        else { state.likedIds.push(v.id); showToast("تم تسجيل إعجابك بالفيديو"); }
+        saveState(); updateWatchActionButtons(v);
+      });
+      document.getElementById("saveBtn").addEventListener("click", () => {
+        const v = state.videos.find(x => x.id === state.activeVideoId);
+        if (!v) return;
+        const i = state.savedIds.indexOf(v.id);
+        if (i >= 0) { state.savedIds.splice(i, 1); showToast("تمت الإزالة من المحفوظات"); }
+        else { state.savedIds.push(v.id); showToast("تم الحفظ للمشاهدة لاحقاً"); }
+        saveState(); updateWatchActionButtons(v);
+      });
+      document.getElementById("subscribeBtn").addEventListener("click", () => {
+        const v = state.videos.find(x => x.id === state.activeVideoId);
+        if (!v) return;
+        const i = state.subscribedChannels.indexOf(v.channel);
+        if (i >= 0) { state.subscribedChannels.splice(i, 1); showToast("تم إلغاء الاشتراك في " + v.channel); }
+        else { state.subscribedChannels.push(v.channel); showToast("تم الاشتراك في " + v.channel); }
+        saveState(); updateSidebarStats(); updateWatchActionButtons(v);
+      });
+      document.getElementById("shareBtn").addEventListener("click", () => {
+        const url = `https://alsadat.app/watch/${state.activeVideoId || "v1"}`;
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).catch(() => {});
+        showToast("تم نسخ رابط المشاركة التجريبي");
+      });
+
+      document.getElementById("commentForm").addEventListener("submit", e => {
+        e.preventDefault();
+        const input = document.getElementById("commentInput");
+        const text = input.value.trim();
+        if (!text) return;
+        const v = state.videos.find(x => x.id === state.activeVideoId);
+        if (!v) return;
+        if (!Array.isArray(v.comments)) v.comments = [];
+        v.comments.unshift({ author: "أنت", time: "الآن", text });
+        input.value = "";
+        saveState(); renderComments(v);
+        showToast("تم نشر تعليقك");
+      });
+
+      const uploadModal = document.getElementById("uploadModal");
+      const openUpload = () => uploadModal.classList.remove("hidden");
+      const closeUpload = () => uploadModal.classList.add("hidden");
+      document.getElementById("openUploadBtn").addEventListener("click", openUpload);
+      document.getElementById("studioUploadBtn").addEventListener("click", openUpload);
+      document.getElementById("closeUploadBtn").addEventListener("click", closeUpload);
+      document.getElementById("cancelUploadBtn").addEventListener("click", closeUpload);
+      uploadModal.addEventListener("click", e => { if (e.target === uploadModal) closeUpload(); });
+
+      document.getElementById("uploadForm").addEventListener("submit", e => {
+        e.preventDefault();
+        const title = document.getElementById("uploadTitle").value.trim();
+        const channel = document.getElementById("uploadChannel").value.trim() || "مستخدم السادات";
+        const category = document.getElementById("uploadCategory").value;
+        const desc = document.getElementById("uploadDesc").value.trim();
+        const monetized = document.getElementById("uploadMonetize").checked;
+        const file = document.getElementById("uploadFileInput").files[0];
+        if (!title) return;
+
+        const keys = Object.keys(THUMB_THEMES);
+        state.videos.unshift({
+          id: "u_" + Date.now(),
+          title, channel,
+          channelColor: "#d4a24c",
+          subscribers: 120,
+          category,
+          views: 1,
+          likes: 0,
+          duration: file ? "ملف محلي" : "06:15",
+          seconds: 375,
+          date: "الآن",
+          monetized,
+          rpm: 1.4,
+          theme: keys[Math.floor(Math.random() * keys.length)],
+          description: desc || "فيديو منشور عبر منصة السادات.",
+          comments: [],
+          blobUrl: file ? URL.createObjectURL(file) : null
+        });
+        saveState(); updateSidebarStats();
+        document.getElementById("uploadForm").reset();
+        document.getElementById("uploadChannel").value = channel;
+        closeUpload();
+        showToast("تم نشر الفيديو بنجاح!");
+        state.selectedCategory = "الكل";
+        state.searchQuery = "";
+        switchView("home");
+      });
+
+      const reportModal = document.getElementById("reportModal");
+      document.getElementById("reportBtn").addEventListener("click", () => reportModal.classList.remove("hidden"));
+      document.getElementById("cancelReportBtn").addEventListener("click", () => reportModal.classList.add("hidden"));
+      document.getElementById("submitReportBtn").addEventListener("click", () => {
+        reportModal.classList.add("hidden");
+        showToast("تم استلام البلاغ للمراجعة (محاكاة)");
+      });
+      reportModal.addEventListener("click", e => { if (e.target === reportModal) reportModal.classList.add("hidden"); });
+
+      document.getElementById("calcViews").addEventListener("input", updateCalculator);
+      document.getElementById("calcRegion").addEventListener("change", updateCalculator);
+
+      updateSidebarStats();
+      renderCategories();
+      renderFeed();
+    })();
+  </script>
+</body>
+</html>

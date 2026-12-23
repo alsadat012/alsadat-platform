@@ -1,0 +1,12 @@
+{
+  "name": "السادات — منصة فيديو للجميع",
+  "short_name": "السادات",
+  "description": "منصة السادات لمشاركة ومشاهدة الفيديوهات للجميع مع دعم تحقيق الأرباح من الإعلانات.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0c0c0e",
+  "theme_color": "#d4a24c",
+  "orientation": "portrait-primary"
+}

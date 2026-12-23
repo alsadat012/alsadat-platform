@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://alsadat012.github.io/alsadat-platform/sitemap.xml
